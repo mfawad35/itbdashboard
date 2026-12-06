@@ -491,7 +491,7 @@
               <div class="row row-cards mb-3">
                 <div class="col-lg-5"><div class="card h-100"><div class="card-header"><h3 class="card-title">Mark attendance</h3></div><div class="card-body">
                   <div class="mb-3"><label class="form-label">Date</label><input type="date" id="att-date" class="form-control"></div>
-                  <div class="mb-3"><label class="form-label">Employee</label><select id="att-employee" class="form-select"></select></div>
+                  <div class="mb-3"><label class="form-label">Employee</label><select id="att-employee" class="form-select" onchange="updateAttendancePreview()"></select></div>
                   <div class="mb-3"><label class="form-label">Attendance</label><select id="att-status" class="form-select" onchange="updateAttendancePreview()"><option>Full Day</option><option>Half Day</option><option>Absent</option><option>Leave</option></select></div>
                   <div class="alert alert-info py-2"><div class="d-flex justify-content-between"><span>Earned</span><strong id="att-preview-earned">Rs. 400</strong></div><div class="d-flex justify-content-between"><span>Cash paid today</span><strong id="att-preview-paid">Rs. 100</strong></div><div class="d-flex justify-content-between"><span>Saved</span><strong id="att-preview-saved">Rs. 300</strong></div></div>
                   <div class="mb-3"><label class="form-label">Notes (optional)</label><input id="att-notes" class="form-control" placeholder="e.g. college in first half"></div>
@@ -499,17 +499,17 @@
                 </div></div></div>
                 <div class="col-lg-7"><div class="card h-100"><div class="card-header"><h3 class="card-title">Employee management</h3></div><div class="card-body">
                   <form class="row g-2 align-items-end" onsubmit="addEmployee(event)"><div class="col-sm-8"><label class="form-label">New employee name</label><input id="att-new-name" class="form-control" required maxlength="100" placeholder="Employee full name"></div><div class="col-sm-4"><button class="btn btn-success w-100" type="submit">Add employee</button></div></form>
-                  <hr><div id="att-employee-list" class="list-group list-group-flush"></div>
+                  <hr><div class="card mb-3"><div class="card-header"><h3 class="card-title">Employee daily pay settings</h3></div><div class="card-body"><div class="row g-2 align-items-end"><div class="col-md-4"><label class="form-label">Employee</label><select id="att-rate-employee" class="form-select" onchange="loadEmployeeRates()"></select></div><div class="col-md-3"><label class="form-label">Daily earning (Rs.)</label><input id="att-daily-rate" type="number" min="0" step="1" class="form-control" value="400"></div><div class="col-md-3"><label class="form-label">Daily cash paid (Rs.)</label><input id="att-daily-cash" type="number" min="0" step="1" class="form-control" value="100"></div><div class="col-md-2"><button class="btn btn-primary w-100" onclick="saveEmployeeRates()">Save rates</button></div></div><div class="form-hint mt-2">Full day earns the configured daily amount; half day earns half. Daily cash is paid immediately and the remainder is saved for month-end.</div></div></div><div id="att-employee-list" class="list-group list-group-flush"></div>
                   <p class="small text-muted mt-2 mb-0">Removing an employee archives them from future attendance; previous records and salary history remain intact.</p>
                 </div></div></div>
               </div>
               <div class="row row-cards mb-3"><div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Month-end salary payment</h3></div><div class="card-body">
                 <div class="mb-3"><label class="form-label">Employee</label><select id="att-pay-employee" class="form-select"></select></div>
                 <div class="mb-3"><label class="form-label">Payment date</label><input type="date" id="att-pay-date" class="form-control"></div>
-                <div class="mb-3"><label class="form-label">Amount paid (Rs.)</label><input type="number" id="att-pay-amount" class="form-control" min="1" step="1" required></div>
+                <div class="mb-3"><label class="form-label">Payment type</label><select id="att-pay-type" class="form-select"><option value="Salary">Month-end salary</option><option value="Advance">Advance (deduct from salary)</option></select></div><div class="mb-3"><label class="form-label">Amount paid (Rs.)</label><input type="number" id="att-pay-amount" class="form-control" min="1" step="1" required></div>
                 <div class="mb-3"><label class="form-label">Note (optional)</label><input id="att-pay-notes" class="form-control" placeholder="Month-end settlement"></div>
-                <button class="btn btn-success w-100" onclick="paySavedSalary()">Record salary payment</button>
-                <p class="small text-muted mt-2">Records a payment against saved salary; it does not create a business expense automatically.</p>
+                <button class="btn btn-success w-100" onclick="paySavedSalary()">Record payment</button>
+                <p class="small text-muted mt-2">Advances are recorded immediately and deducted from the selected month salary balance.</p>
               </div></div></div><div class="col-lg-7"><div class="card"><div class="card-header d-flex justify-content-between"><h3 class="card-title">Monthly summary</h3><input type="month" id="att-month" class="form-control form-control-sm" style="max-width:180px" onchange="renderAttendance()"></div><div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Employee</th><th>Full</th><th>Half</th><th>Absent/Leave</th><th>Earned</th><th>Daily paid</th><th>Saved due</th></tr></thead><tbody id="att-summary-body"><tr><td colspan="7" class="text-muted text-center">Unlock to load records</td></tr></tbody></table></div></div></div></div>
               <div class="card mb-4"><div class="card-header"><h3 class="card-title">Attendance history</h3></div><div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Date</th><th>Employee</th><th>Status</th><th>Earned</th><th>Paid daily</th><th>Saved</th><th>Notes</th></tr></thead><tbody id="att-history-body"></tbody></table></div></div>
               <div class="card mb-4"><div class="card-header"><h3 class="card-title">Month-end payment history</h3></div><div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Date</th><th>Employee</th><th>Amount</th><th>Note</th></tr></thead><tbody id="att-payments-body"></tbody></table></div></div>
@@ -1214,12 +1214,12 @@
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label">Customer Name</label>
-            <input type="text" id="sale-customer" class="form-control">
+            <input type="text" id="sale-customer" list="sale-customer-datalist" class="form-control" autocomplete="off"><datalist id="sale-customer-datalist"></datalist>
           </div>
           <div class="row">
             <div class="col-8 mb-3">
               <label class="form-label">Service / Product Sold</label>
-              <input type="text" id="sale-job" class="form-control">
+              <input type="text" id="sale-job" list="sale-item-datalist" class="form-control" autocomplete="off"><datalist id="sale-item-datalist"></datalist>
             </div>
             <div class="col-4 mb-3">
               <label class="form-label">Quantity</label>
@@ -1785,6 +1785,7 @@
       let activeJobs = 0;
       let totalExpenses = 0;
       const allKnownCustomerNames = new Set();
+      const allKnownItems = new Set();
       customerPendingMap = {};
 
       computedExpenses = { wages: 0, materials: 0, equipment: 0, other: [], rawMaterialsList: [], maintenanceList: [] };
@@ -2063,6 +2064,7 @@
             totalSales += paid;
             
             const serviceItem = row["Service / Item"] || 'Quick Sale';
+            if(serviceItem && serviceItem!=='Quick Sale') allKnownItems.add(String(serviceItem).trim());
             completedJobsSummary.push({
               title: `${custName} - ${serviceItem}`,
               qty: qty,
@@ -2166,6 +2168,10 @@
         const sortedNames = Array.from(allKnownCustomerNames).sort();
         datalistEl.innerHTML = sortedNames.map(name => `<option value="${name}">`).join('');
       }
+      const saleCustomerList=document.getElementById('sale-customer-datalist');
+      if(saleCustomerList) saleCustomerList.innerHTML=Array.from(allKnownCustomerNames).sort().map(n=>`<option value="${String(n).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">`).join('');
+      const saleItemList=document.getElementById('sale-item-datalist');
+      if(saleItemList) saleItemList.innerHTML=Array.from(allKnownItems).sort().map(n=>`<option value="${String(n).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">`).join('');
 
       document.getElementById('sales-log-body').innerHTML = salesRowsHtml || '<tr><td colspan="7" class="text-center py-4 text-muted">No sales logged for selected view</td></tr>';
       document.getElementById('expense-table-body').innerHTML = expenseRowsHtml || '<tr><td colspan="6" class="text-center py-4 text-muted">No expenses recorded for selected view</td></tr>';
@@ -3065,10 +3071,14 @@ ${achievement}
       } catch(e) { attendancePin=''; showToast(e.message || 'Could not unlock attendance.', 'danger'); }
     }
     function moneyAtt(n) { return 'Rs. '+(Number(n)||0).toLocaleString('en-PK'); }
+    function loadEmployeeRates(){const id=document.getElementById('att-rate-employee')?.value;const e=attendanceData.employees.find(x=>String(x.EmployeeID)===String(id));if(!e)return;document.getElementById('att-daily-rate').value=Number(e.DailyRate)||400;document.getElementById('att-daily-cash').value=Number(e.DailyCash)||0;}
+    async function saveEmployeeRates(){const employeeId=document.getElementById('att-rate-employee').value,dailyRate=Number(document.getElementById('att-daily-rate').value),dailyCash=Number(document.getElementById('att-daily-cash').value);if(!employeeId)return showToast('Select an employee.','warning');try{await attendanceRequest('employeeUpdateRates',{employeeId,dailyRate,dailyCash});await reloadAttendance();showToast('Employee pay settings saved.','success');}catch(e){showToast(e.message,'danger');}}
     function updateAttendancePreview() {
       const v=document.getElementById('att-status').value;
-      const earned=v==='Full Day'?400:v==='Half Day'?200:0;
-      const paid=earned?100:0; const saved=earned-paid;
+      const selected=attendanceData.employees.find(e=>String(e.EmployeeID)===String(document.getElementById('att-employee').value));
+      const rate=Number(selected?.DailyRate)||400, cash=Number(selected?.DailyCash)||0;
+      const earned=v==='Full Day'?rate:v==='Half Day'?rate/2:0;
+      const paid=earned?Math.min(earned,cash):0; const saved=earned-paid;
       document.getElementById('att-preview-earned').textContent=moneyAtt(earned);
       document.getElementById('att-preview-paid').textContent=moneyAtt(paid);
       document.getElementById('att-preview-saved').textContent=moneyAtt(saved);
@@ -3076,7 +3086,8 @@ ${achievement}
     function renderAttendance() {
       const active=attendanceData.employees.filter(e=>String(e.Active).toLowerCase()!=='false' && String(e.Active)!=='0');
       const opts=active.map(e=>`<option value="${escapeAtt(e.EmployeeID)}">${escapeAtt(e.Name)}</option>`).join('');
-      ['att-employee','att-pay-employee'].forEach(id=>{const el=document.getElementById(id), old=el.value;el.innerHTML=opts || '<option value="">Add an employee first</option>'; if(active.some(e=>String(e.EmployeeID)===old))el.value=old;});
+      ['att-employee','att-pay-employee','att-rate-employee'].forEach(id=>{const el=document.getElementById(id), old=el.value;el.innerHTML=opts || '<option value="">Add an employee first</option>'; if(active.some(e=>String(e.EmployeeID)===old))el.value=old;});
+      loadEmployeeRates();
       document.getElementById('att-employee-list').innerHTML=active.map(e=>`<div class="list-group-item d-flex justify-content-between align-items-center"><span class="fw-semibold">${escapeAtt(e.Name)}</span><button class="btn btn-sm btn-outline-danger" onclick="removeEmployee('${escapeAtt(e.EmployeeID)}','${escapeAtt(e.Name)}')">Remove</button></div>`).join('') || '<div class="text-muted py-2">No active employees yet.</div>';
       const month=document.getElementById('att-month').value || attendanceToday().slice(0,7);
       const rows=attendanceData.attendance.filter(a=>String(a.Date).slice(0,7)===month);
@@ -3094,7 +3105,7 @@ ${achievement}
     async function addEmployee(event) { event.preventDefault(); const name=document.getElementById('att-new-name').value.trim();if(!name)return;try{await attendanceRequest('employeeAdd',{name});document.getElementById('att-new-name').value='';await reloadAttendance();showToast('Employee added.','success');}catch(e){showToast(e.message,'danger');} }
     async function removeEmployee(id,name) { if(!confirm(`Remove ${name} from active employees? Existing attendance and salary records will be kept.`))return;try{await attendanceRequest('employeeRemove',{employeeId:id});await reloadAttendance();showToast('Employee archived.','success');}catch(e){showToast(e.message,'danger');} }
     async function saveAttendance() { const employeeId=document.getElementById('att-employee').value;if(!employeeId)return showToast('Add an employee first.','warning');try{await attendanceRequest('attendanceSave',{date:document.getElementById('att-date').value,employeeId,status:document.getElementById('att-status').value,notes:document.getElementById('att-notes').value.trim()});await reloadAttendance();showToast('Attendance saved. Daily cash and saved salary recalculated.','success');}catch(e){showToast(e.message,'danger');} }
-    async function paySavedSalary() { const employeeId=document.getElementById('att-pay-employee').value,amount=Number(document.getElementById('att-pay-amount').value);if(!employeeId||!amount||amount<=0)return showToast('Select an employee and enter a valid amount.','warning');if(!confirm(`Record month-end salary payment of ${moneyAtt(amount)}?`))return;try{await attendanceRequest('salaryPayment',{date:document.getElementById('att-pay-date').value,employeeId,amount,notes:document.getElementById('att-pay-notes').value.trim(),month:document.getElementById('att-month').value});document.getElementById('att-pay-amount').value='';await reloadAttendance();showToast('Salary payment recorded.','success');}catch(e){showToast(e.message,'danger');} }
+    async function paySavedSalary() { const employeeId=document.getElementById('att-pay-employee').value,amount=Number(document.getElementById('att-pay-amount').value);if(!employeeId||!amount||amount<=0)return showToast('Select an employee and enter a valid amount.','warning');if(!confirm(`Record month-end salary payment of ${moneyAtt(amount)}?`))return;try{await attendanceRequest('salaryPayment',{date:document.getElementById('att-pay-date').value,employeeId,amount,type:document.getElementById('att-pay-type').value,notes:document.getElementById('att-pay-notes').value.trim(),month:document.getElementById('att-month').value});document.getElementById('att-pay-amount').value='';await reloadAttendance();showToast('Salary payment recorded.','success');}catch(e){showToast(e.message,'danger');} }
     async function loadAttendance(){try{await reloadAttendance();showToast('Attendance records refreshed.','success');}catch(e){showToast(e.message,'danger');}}
 
     function copyWaTextManual() {
