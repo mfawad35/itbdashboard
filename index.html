@@ -3214,20 +3214,17 @@ ${achievement}
       if(!customer)return showToast('Enter customer name.','warning');
       if(!items.length||items.some(x=>!x.description||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0))return showToast('Check invoice item descriptions, quantities and rates.','warning');
       if(t.discount>t.subtotal||t.paid<0||t.paid>t.total)return showToast('Check discount and amount paid.','warning');
-      // Open the print tab immediately during the button click. Browsers block
-      // window.open() when it is called only after the async save has completed.
-      const printWindow=window.open('about:blank','_blank');
+      // Printing uses an in-page iframe, so no popup permission is required.
       const result=await sendToSheet({action:'createInvoice',date:document.getElementById('inv-date').value,customer,whatsapp:document.getElementById('inv-phone').value,source:invoiceMode==='workorder'?'Work Order':'Standalone',workOrderRow:invoiceMode==='workorder'?document.getElementById('inv-order').value:'',items,discount:t.discount,paid:t.paid,notes:document.getElementById('inv-notes').value},true);
       if(!result||result.status==='error'){
-        if(printWindow&&!printWindow.closed)printWindow.close();
         return showToast(result?.message||'Invoice could not be saved.','danger');
       }
       if(!globalData.invoices)globalData.invoices=[];
       globalData.invoices.unshift(result.invoice);
       renderInvoiceHistory();
-      if(printWindow&&!printWindow.closed)printInvoice(result.invoice,printWindow);
+      printInvoice(result.invoice);
       document.getElementById('invoice-builder').classList.add('d-none');
-      showToast(printWindow?'Invoice saved. No sale or payment entry was created.':'Invoice saved. Pop-up was blocked; use Print in invoice history.','success');
+      showToast('Invoice saved. No sale or payment entry was created.','success');
     }
     function renderInvoiceHistory(){
       const rows=globalData.invoices||[],body=document.getElementById('invoice-history');
@@ -3240,12 +3237,24 @@ ${achievement}
       if(!items){try{items=JSON.parse(x['Items JSON']||'[]')}catch(e){items=[]}}
       printInvoice({invoiceNo:x.invoiceNo||x['Invoice No'],date:x.date||x.Date,customer:x.customer||x.Customer,whatsapp:x.whatsapp||x['WhatsApp Number'],items,subtotal:Number(x.subtotal||x.Subtotal)||0,discount:Number(x.discount||x.Discount)||0,total:Number(x.total||x.Total)||0,paid:Number(x.paid||x.Paid)||0,balance:Number(x.balance||x.Balance)||0,notes:x.notes||x.Notes});
     }
-    function printInvoice(x, existingWindow){
+    function printInvoice(x){
       const money=n=>'Rs. '+Number(n||0).toLocaleString('en-PK',{maximumFractionDigits:2});
-      const rows=(x.items||[]).map(i=>`<tr><td>${String(i.description||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</td><td>${i.qty}</td><td>${money(i.rate)}</td><td>${money(Number(i.qty)*Number(i.rate))}</td></tr>`).join('');
-      const w=existingWindow||window.open('','_blank');if(!w)return showToast('Allow pop-ups to print the invoice, or use Print from invoice history.','warning');
-      w.document.write(`<!doctype html><html><head><title>${x.invoiceNo}</title><style>body{font:14px Arial;color:#172033;margin:35px}header{display:flex;justify-content:space-between;border-bottom:3px solid #1d4ed8;padding-bottom:16px}h1{margin:0;color:#1d4ed8}small{color:#64748b}.meta{display:flex;justify-content:space-between;margin:28px 0}.meta div{line-height:1.8}table{width:100%;border-collapse:collapse;margin-top:25px}th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}th{background:#f1f5f9}.totals{width:320px;margin:25px 0 0 auto}.totals div{display:flex;justify-content:space-between;padding:6px}.grand{font-size:18px;font-weight:bold;border-top:2px solid #1d4ed8}.note{margin-top:25px;color:#64748b}@page{size:A4;margin:15mm}@media print{button{display:none}}</style></head><body><header><div><h1>IT BROTHERS</h1><small>Print. Personalize. Impress.</small></div><div style="text-align:right"><h2>INVOICE</h2><b>${x.invoiceNo}</b><br>${x.date||''}</div></header><div class="meta"><div><b>Bill To</b><br>${x.customer||''}<br>${x.whatsapp||''}</div><div style="text-align:right"><b>Payment Status</b><br>${x.balance<=0?'PAID':x.paid>0?'PARTIALLY PAID':'UNPAID'}</div></div><table><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div><span>Subtotal</span><b>${money(x.subtotal)}</b></div><div><span>Discount</span><b>${money(x.discount)}</b></div><div class="grand"><span>Total</span><b>${money(x.total)}</b></div><div><span>Paid</span><b>${money(x.paid)}</b></div><div><span>Balance Due</span><b>${money(x.balance)}</b></div></div><div class="note">${x.notes||''}<br><br>Thank you for your business.</div><script>window.onload=()=>window.print();<\/script></body></html>`);
-      w.document.close();
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const rows=(x.items||[]).map(i=>`<tr><td>${esc(i.description||'')}</td><td>${esc(i.qty)}</td><td>${money(i.rate)}</td><td>${money(Number(i.qty)*Number(i.rate))}</td></tr>`).join('');
+      const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(x.invoiceNo)}</title><style>body{font:14px Arial;color:#172033;margin:35px}header{display:flex;justify-content:space-between;border-bottom:3px solid #1d4ed8;padding-bottom:16px}h1{margin:0;color:#1d4ed8}small{color:#64748b}.meta{display:flex;justify-content:space-between;margin:28px 0}.meta div{line-height:1.8}table{width:100%;border-collapse:collapse;margin-top:25px}th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}th{background:#f1f5f9}.totals{width:320px;margin:25px 0 0 auto}.totals div{display:flex;justify-content:space-between;padding:6px}.grand{font-size:18px;font-weight:bold;border-top:2px solid #1d4ed8}.note{margin-top:25px;color:#64748b}@page{size:A4;margin:15mm}</style></head><body><header><div><h1>IT BROTHERS</h1><small>Print. Personalize. Impress.</small></div><div style="text-align:right"><h2>INVOICE</h2><b>${esc(x.invoiceNo)}</b><br>${esc(x.date||'')}</div></header><div class="meta"><div><b>Bill To</b><br>${esc(x.customer||'')}<br>${esc(x.whatsapp||'')}</div><div style="text-align:right"><b>Payment Status</b><br>${Number(x.balance)<=0?'PAID':Number(x.paid)>0?'PARTIALLY PAID':'UNPAID'}</div></div><table><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div><span>Subtotal</span><b>${money(x.subtotal)}</b></div><div><span>Discount</span><b>${money(x.discount)}</b></div><div class="grand"><span>Total</span><b>${money(x.total)}</b></div><div><span>Paid</span><b>${money(x.paid)}</b></div><div><span>Balance Due</span><b>${money(x.balance)}</b></div></div><div class="note">${esc(x.notes||'')}<br><br>Thank you for your business.</div></body></html>`;
+      const frame=document.createElement('iframe');
+      frame.setAttribute('aria-hidden','true');
+      frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+      frame.onload=()=>{
+        try{
+          const win=frame.contentWindow;
+          win.onafterprint=()=>{setTimeout(()=>frame.remove(),500)};
+          win.focus();
+          setTimeout(()=>win.print(),250);
+        }catch(err){frame.remove();showToast('Printing is not supported by this app window. Open the dashboard in Chrome to print.','warning');}
+      };
+      document.body.appendChild(frame);
+      frame.srcdoc=html;
     }
 
 </script>
