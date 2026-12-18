@@ -1822,6 +1822,23 @@
       let totalExpenses = 0;
       const allKnownCustomerNames = new Set();
       const allKnownItems = new Set();
+
+      // Build autocomplete dictionaries from the FULL historical datasets before
+      // applying the dashboard's date filter. Suggestions must never be limited
+      // to today's / currently selected date's visible rows.
+      const cleanSuggestion = value => String(value || '').trim();
+      (data.jobs || []).forEach(row => {
+        const customer = cleanSuggestion(row['Customer Name']);
+        const description = cleanSuggestion(row['Job Description']);
+        if (customer && customer.toLowerCase() !== 'walk-in') allKnownCustomerNames.add(customer);
+        if (description) allKnownItems.add(description);
+      });
+      (data.sales || []).forEach(row => {
+        const customer = cleanSuggestion(row['Customer Name']);
+        const item = cleanSuggestion(row['Service / Item']);
+        if (customer && customer.toLowerCase() !== 'walk-in') allKnownCustomerNames.add(customer);
+        if (item && item.toLowerCase() !== 'quick sale') allKnownItems.add(item);
+      });
       customerPendingMap = {};
 
       computedExpenses = { wages: 0, materials: 0, equipment: 0, other: [], rawMaterialsList: [], maintenanceList: [] };
@@ -2100,7 +2117,6 @@
             totalSales += paid;
             
             const serviceItem = row["Service / Item"] || 'Quick Sale';
-            if(serviceItem && serviceItem!=='Quick Sale') allKnownItems.add(String(serviceItem).trim());
             completedJobsSummary.push({
               title: `${custName} - ${serviceItem}`,
               qty: qty,
@@ -2198,16 +2214,16 @@
       const totalPendingBadge = document.getElementById('pending-total-amount-badge');
       if (totalPendingBadge) totalPendingBadge.innerText = `Total: Rs. ${totalPending.toLocaleString('en-PK')}`;
 
-      // Update datalist with all known customers
+      // Update all autocomplete lists from the full historical dictionaries.
+      const escapeOptionValue = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const customerOptions = Array.from(allKnownCustomerNames).sort((a,b) => a.localeCompare(b));
+      const itemOptions = Array.from(allKnownItems).sort((a,b) => a.localeCompare(b));
       const datalistEl = document.getElementById('customer-names-datalist');
-      if (datalistEl) {
-        const sortedNames = Array.from(allKnownCustomerNames).sort();
-        datalistEl.innerHTML = sortedNames.map(name => `<option value="${name}">`).join('');
-      }
-      const saleCustomerList=document.getElementById('sale-customer-datalist');
-      if(saleCustomerList) saleCustomerList.innerHTML=Array.from(allKnownCustomerNames).sort().map(n=>`<option value="${String(n).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">`).join('');
-      const saleItemList=document.getElementById('sale-item-datalist');
-      if(saleItemList) saleItemList.innerHTML=Array.from(allKnownItems).sort().map(n=>`<option value="${String(n).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">`).join('');
+      if (datalistEl) datalistEl.innerHTML = customerOptions.map(name => `<option value="${escapeOptionValue(name)}">`).join('');
+      const saleCustomerList = document.getElementById('sale-customer-datalist');
+      if (saleCustomerList) saleCustomerList.innerHTML = customerOptions.map(name => `<option value="${escapeOptionValue(name)}">`).join('');
+      const saleItemList = document.getElementById('sale-item-datalist');
+      if (saleItemList) saleItemList.innerHTML = itemOptions.map(name => `<option value="${escapeOptionValue(name)}">`).join('');
 
       document.getElementById('sales-log-body').innerHTML = salesRowsHtml || '<tr><td colspan="7" class="text-center py-4 text-muted">No sales logged for selected view</td></tr>';
       document.getElementById('expense-table-body').innerHTML = expenseRowsHtml || '<tr><td colspan="6" class="text-center py-4 text-muted">No expenses recorded for selected view</td></tr>';
